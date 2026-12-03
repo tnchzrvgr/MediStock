@@ -1,6 +1,14 @@
 @extends('layouts.app')
 
 @section('content')
+<style>
+    /* cards that grow to fit the explanation under the chart */
+    .fit-card { height: auto !important; }
+    .fit-card .chart-box { flex: none; height: 210px; }
+    .insight-line { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 12px; line-height: 1.5; color: #475569; }
+    .method-note { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: #94a3b8; }
+    .forecast-pick select { padding: 6px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; font-size: 12px; font-weight: 500; color: #0f766e; max-width: 220px; }
+</style>
         <!-- 4 cards -->
         <div class="kpi-row">
             <div class="card kpi-card">
@@ -30,17 +38,25 @@
 
         <!-- forecast chart and sales by category -->
         <div class="charts-row">
-            <div class="card chart-card">
+            <div class="card chart-card fit-card">
                 <div class="card-head">
                     <h3 class="card-title">Demand Forecast — Next 30 Days</h3>
-                    <span class="card-note card-note-green">{{ $forecast_name }}</span>
+                    <form method="get" action="{{ route('analytics') }}" class="forecast-pick">
+                        <input type="hidden" name="period" value="{{ $period }}">
+                        <select name="forecast" onchange="this.form.submit()" title="Choose a medicine to forecast">
+                            @foreach ($forecast_options as $option)
+                                <option value="{{ $option[0] }}" {{ $option[0] == $forecast_id ? 'selected' : '' }}>{{ $option[1] }}</option>
+                            @endforeach
+                        </select>
+                    </form>
                 </div>
                 <div class="chart-box">
                     <canvas id="forecastChart"></canvas>
                 </div>
+                <p class="insight-line">{{ $insights['forecast'] }}</p>
             </div>
 
-            <div class="card chart-card">
+            <div class="card chart-card fit-card">
                 <h3 class="card-title">Sales by Category</h3>
                 <div class="cat-list">
                     @if (count($categories) == 0)
@@ -59,6 +75,7 @@
                         </div>
                     @endforeach
                 </div>
+                <p class="insight-line">{{ $insights['category'] }}</p>
             </div>
         </div>
 
@@ -113,6 +130,7 @@ if ($item[4] > 0) {
                         @endforeach
                     </table>
                 </div>
+                <p class="insight-line">{{ $insights['compare'] }}</p>
             </div>
 
             <div class="card">
@@ -138,6 +156,7 @@ if ($item[4] > 0) {
                     <span>Tied up in non-moving stock</span>
                     <strong>₱ {{ number_format($dead_value) }}</strong>
                 </div>
+                <p class="insight-line">{{ $insights['value'] }}</p>
             </div>
         </div>
 
@@ -176,6 +195,7 @@ if ($item[4] > 0) {
                     @endfor
                 </div>
             </div>
+            <p class="insight-line">{{ $insights['movement'] }}</p>
         </div>
 
         <!-- best selling medicines -->
@@ -226,6 +246,7 @@ $row = $best_rows[$i];
                     @endfor
                 </table>
             </div>
+            <p class="insight-line">{{ $insights['top'] }}</p>
         </div>
 @endsection
 
@@ -243,6 +264,8 @@ if (typeof Chart == "undefined") {
 var chartLabels = {!! json_encode($chart_labels) !!};
 var actualData = {!! json_encode($actual_data) !!};
 var forecastData = {!! json_encode($forecast_data) !!};
+var lowData = {!! json_encode($low_data) !!};
+var highData = {!! json_encode($high_data) !!};
 
 // line chart: real demand (teal) and forecasted demand (orange dashed)
 var forecastChart = new Chart(document.getElementById("forecastChart"), {
@@ -257,6 +280,24 @@ var forecastChart = new Chart(document.getElementById("forecastChart"), {
                 backgroundColor: "#0d9488",
                 borderWidth: 2,
                 pointRadius: 3,
+                tension: 0.3
+            },
+            {
+                label: "Lowest likely",
+                data: lowData,
+                borderColor: "rgba(217,119,6,0)",
+                backgroundColor: "rgba(217,119,6,0.12)",
+                pointRadius: 0,
+                fill: false,
+                tension: 0.3
+            },
+            {
+                label: "Highest likely",
+                data: highData,
+                borderColor: "rgba(217,119,6,0)",
+                backgroundColor: "rgba(217,119,6,0.12)",
+                pointRadius: 0,
+                fill: "-1",
                 tension: 0.3
             },
             {
@@ -282,12 +323,17 @@ var forecastChart = new Chart(document.getElementById("forecastChart"), {
                     usePointStyle: true,
                     boxWidth: 8,
                     color: "#475569",
-                    font: { size: 11, weight: "500" }
+                    font: { size: 11, weight: "500" },
+                    // hide the two helper lines of the shaded area from the legend
+                    filter: function (item) { return item.text != "Lowest likely" && item.text != "Highest likely"; }
                 }
             },
             tooltip: {
                 callbacks: {
                     label: function (item) {
+                        if (item.dataset.label == "Lowest likely" || item.dataset.label == "Highest likely") {
+                            return item.dataset.label + ": " + item.parsed.y + " units";
+                        }
                         return item.dataset.label + ": " + item.parsed.y + " units";
                     }
                 }
@@ -300,8 +346,11 @@ var forecastChart = new Chart(document.getElementById("forecastChart"), {
                 ticks: { color: "#94a3b8", font: { size: 9, weight: "500" } }
             },
             y: {
-                display: false,
-                beginAtZero: true
+                beginAtZero: true,
+                grid: { color: "#e2e8f0" },
+                border: { display: false },
+                ticks: { color: "#94a3b8", font: { size: 9 }, maxTicksLimit: 5 },
+                title: { display: true, text: "Units per week", color: "#94a3b8", font: { size: 10 } }
             }
         }
     }

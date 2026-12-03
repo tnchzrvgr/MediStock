@@ -68,7 +68,7 @@
                                     <option value="{{ $value }}" {{ ($settings['backup_time'] == $value) ? 'selected' : '' }}>{{ $label }}</option>
                                 @endforeach
                             </select>
-                        </div>
+                    </div>
 
                         <div class="field">
                             <label>Keep last</label>

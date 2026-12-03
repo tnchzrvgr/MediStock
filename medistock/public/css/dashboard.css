@@ -1,0 +1,52 @@
+/* extra styles for the new dashboard (loaded after style.css) */
+
+.dash { display: flex; flex-direction: column; gap: 20px; }
+
+/* 5 cards in a row */
+.dash .kpi-row-5 { grid-template-columns: repeat(5, 1fr); }
+.dash .kpi-card .pill { white-space: normal; line-height: 1.4; }
+.dash .kpi-value { font-size: 22px; word-break: break-word; }
+
+/* charts: height comes from the chart box, the insight sits under it */
+.dash .chart-card { height: auto; }
+.dash .chart-box { flex: none; height: 230px; }
+.dash .dash-row-a { grid-template-columns: 2fr 1fr; }
+
+/* the sentence that explains the chart */
+.dash .insight {
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--slate-200);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--slate-600);
+}
+.dash .table-card .insight { margin: 12px 0 8px; }
+
+/* filter buttons row */
+.dash .dash-toolbar { margin: 0; }
+
+/* Voided / Returned tag in Recent Sales */
+.dash .mini-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background-color: var(--amber-50);
+    color: var(--amber-600);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+@media (max-width: 1300px) {
+    .dash .kpi-row-5 { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 1000px) {
+    .dash .dash-row-a { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+    .dash .kpi-row-5 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+    .dash .kpi-row-5 { grid-template-columns: 1fr; }
+}

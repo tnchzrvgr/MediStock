@@ -32,7 +32,7 @@
             <input type="date" name="birth_date" id="birth_date" value="{{ old('birth_date', $reg['dob']) }}">
         </div>
         <div class="field">
-            <label for="age">Age (automatic)</label>
+            <label for="age">Age</label>
             <input type="text" id="age" value="{{ $age }}" readonly>
         </div>
     </div>
