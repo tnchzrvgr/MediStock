@@ -20,35 +20,30 @@
                 <span class="kpi-label">Today’s Sales</span>
                 <span class="kpi-value">₱ {{ number_format($kpi['today_sales'], 2) }}</span>
                 <span class="pill {{ $today_class }}">{{ $today_text }}</span>
-                <span class="kpi-sub">Money received from customers today</span>
             </div>
 
             <div class="card kpi-card">
                 <span class="kpi-label">Total Sales ({{ ucfirst($period) }})</span>
                 <span class="kpi-value">₱ {{ number_format($kpi['sales_now'], 2) }}</span>
                 <span class="pill {{ $sales_class }}">{{ $sales_text }}</span>
-                <span class="kpi-sub">All money received in this period</span>
             </div>
 
             <div class="card kpi-card">
                 <span class="kpi-label">Average Spend per Sale</span>
                 <span class="kpi-value">₱ {{ number_format($avg_sale, 2) }}</span>
                 <span class="pill {{ $avg_class }}">{{ $avg_text }}</span>
-                <span class="kpi-sub">How much a customer spends each time. Based on {{ number_format($kpi['orders_now']) }} sales.</span>
             </div>
 
             <div class="card kpi-card">
                 <span class="kpi-label">Estimated Profit</span>
                 <span class="kpi-value">₱ {{ number_format($kpi['profit_now'], 2) }}</span>
                 <span class="pill {{ $profit_class }}">{{ $profit_text }}</span>
-                <span class="kpi-sub">About {{ number_format($margin) }}% of sales is profit (sales minus the cost of buying the medicines).</span>
             </div>
 
             <div class="card kpi-card">
                 <span class="kpi-label">Value of Medicines in Stock</span>
                 <span class="kpi-value">₱ {{ number_format($kpi['inventory_value'], 2) }}</span>
                 <span class="pill {{ $need_attention > 0 ? 'pill-danger' : 'pill-up' }}">{{ $kpi['out_of_stock'] }} out of stock · {{ $kpi['low_stock'] }} running low · {{ $kpi['expired_items'] }} expired</span>
-                <span class="kpi-sub">Selling price of everything on the shelf right now.</span>
             </div>
         </div>
 
