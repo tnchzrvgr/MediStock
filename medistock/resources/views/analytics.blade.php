@@ -54,7 +54,6 @@
                     <canvas id="forecastChart"></canvas>
                 </div>
                 <p class="insight-line">{{ $insights['forecast'] }}</p>
-                <p class="method-note">{{ $forecast_note }}</p>
             </div>
 
             <div class="card chart-card fit-card">
