@@ -50,3 +50,10 @@
 @media (max-width: 480px) {
     .dash .kpi-row-5 { grid-template-columns: 1fr; }
 }
+
+/* small plain-words line under each card */
+.dash .kpi-sub {
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--slate-600);
+}
