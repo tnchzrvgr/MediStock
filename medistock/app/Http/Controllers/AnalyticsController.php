@@ -325,7 +325,6 @@ class AnalyticsController extends Controller
         $last4 = array_sum(array_slice($weekly_units, -4));
         $forecast_next4 = array_sum($predicted['mid']);
         $insights['forecast'] = $forecast_name . " sold " . number_format($last4) . " units in the last 4 weeks. The next 4 weeks are expected to be about " . number_format($forecast_next4) . " units, and demand looks " . $predicted['direction'] . ".";
-        $forecast_note = "How the forecast works: it takes the average of the last 4 weeks and moves it a little by the trend of the last 8 weeks. The shaded area is the usual range (ups and downs of the past weeks). It is an estimate, not a promise.";
 
         $insights['category'] = "No category sales yet.";
         if (count($categories) > 0) {
@@ -377,6 +376,6 @@ class AnalyticsController extends Controller
         $current_page = "analytics";
 
 
-        return view('analytics', compact('kpi', 'period', 'now_label', 'prev_label', 'compare_sub', 'best_rows', 'value_rows', 'best_name', 'best_units', 'forecast_name', 'growth_text', 'growth_class', 'running_out', 'expected_next_week', 'chart_labels', 'actual_data', 'forecast_data', 'low_data', 'high_data', 'forecast_options', 'forecast_id', 'forecast_note', 'insights', 'categories', 'compare_list', 'inventory_total', 'value_top', 'value_other', 'groups', 'dead_value', 'page_title', 'page_subtitle', 'current_page'));
+        return view('analytics', compact('kpi', 'period', 'now_label', 'prev_label', 'compare_sub', 'best_rows', 'value_rows', 'best_name', 'best_units', 'forecast_name', 'growth_text', 'growth_class', 'running_out', 'expected_next_week', 'chart_labels', 'actual_data', 'forecast_data', 'low_data', 'high_data', 'forecast_options', 'forecast_id', 'insights', 'categories', 'compare_list', 'inventory_total', 'value_top', 'value_other', 'groups', 'dead_value', 'page_title', 'page_subtitle', 'current_page'));
     }
 }
