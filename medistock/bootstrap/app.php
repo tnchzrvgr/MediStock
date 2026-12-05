@@ -11,7 +11,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // short names used in routes/web.php
+        $middleware->trustProxies(at: '*');
         $middleware->alias([
             'login' => \App\Http\Middleware\CheckLogin::class,
             'admin' => \App\Http\Middleware\AdminOnly::class,
