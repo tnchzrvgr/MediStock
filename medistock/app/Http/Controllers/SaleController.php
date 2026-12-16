@@ -118,6 +118,7 @@ class SaleController extends Controller
         $total = 0;
         $total_units = 0;
         $problems = array();
+        $max_stock_units = (int) config('limits.stock_units');
 
         foreach ($cart as $id => $qty) {
             if (!isset($medicines[$id])) {
@@ -130,6 +131,9 @@ class SaleController extends Controller
             if ($m['is_expired'] == 1) {
                 $too_many = true;
                 $problems[] = $m['medicine_name'] . " is expired (" . date("M d, Y", strtotime($m['expiry_date'])) . ") and cannot be sold. Remove it from the cart.";
+            } elseif ($qty > $max_stock_units) {
+                $too_many = true;
+                $problems[] = $m['medicine_name'] . ": a sale cannot exceed " . number_format($max_stock_units) . " units.";
             } elseif ($qty > $m['quantity']) {
                 $too_many = true;
                 $problems[] = $m['medicine_name'] . ": only " . $m['quantity'] . " units in stock. Reduce the quantity to continue — sales above available stock are blocked.";
@@ -153,9 +157,8 @@ class SaleController extends Controller
         $page_title = "New Sale";
         $page_subtitle = "Search a medicine, enter quantity — totals are calculated automatically";
         $current_page = "sales";
-
         return view('new_sale', compact('medicines', 'q', 'pick', 'results', 'cart_rows', 'total', 'total_units',
-            'problems', 'can_complete', 'page_title', 'page_subtitle', 'current_page'));
+            'problems', 'can_complete', 'max_stock_units', 'page_title', 'page_subtitle', 'current_page'));
     }
 
     // the buttons: Add to Cart, remove (X) and Complete Sale
@@ -168,13 +171,15 @@ class SaleController extends Controller
         // ----- Add to Cart -----
         if ($action == "add") {
             $id = (int) $request->input('medicine_id');
-            $qty = (int) $request->input('quantity');
+            $raw_qty = trim($request->input('quantity', ''));
+            $qty = ctype_digit($raw_qty) ? (int) $raw_qty : 0;
+            $max_stock_units = (int) config('limits.stock_units');
 
             if (!isset($medicines[$id])) {
                 return $this->goBack("error", "Please click a medicine in the search results first.");
             }
-            if ($qty < 1) {
-                return $this->goBack("error", "Quantity must be at least 1.");
+            if ($qty < 1 || $qty > $max_stock_units) {
+                return $this->goBack("error", "Quantity must be a whole number from 1 to " . number_format($max_stock_units) . ".");
             }
 
             // expired medicines are never sold
@@ -185,6 +190,10 @@ class SaleController extends Controller
             $already = 0;
             if (isset($cart[$id])) {
                 $already = $cart[$id];
+            }
+
+            if ($already + $qty > $max_stock_units) {
+                return $this->goBack("error", "A sale cannot exceed " . number_format($max_stock_units) . " units of one medicine.");
             }
 
             // sales above the available stock are blocked
@@ -226,6 +235,9 @@ class SaleController extends Controller
                 }
                 if ($medicines[$id]['is_expired'] == 1) {
                     return $this->goBack("error", $medicines[$id]['medicine_name'] . " is expired and cannot be sold. Remove it from the cart.");
+                }
+                if ($qty > config('limits.stock_units')) {
+                    return $this->goBack("error", "A sale cannot exceed " . number_format(config('limits.stock_units')) . " units of one medicine.");
                 }
                 if ($qty > $medicines[$id]['quantity']) {
                     return $this->goBack("error", $medicines[$id]['medicine_name'] . ": only " . $medicines[$id]['quantity'] . " units in stock. Reduce the quantity to continue.");

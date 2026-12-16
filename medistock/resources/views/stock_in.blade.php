@@ -48,7 +48,7 @@
                 <div class="field-row">
                     <div class="field">
                         <label>Quantity received <span class="required">*</span></label>
-                        <input type="number" min="1" name="quantity" id="qty" class="input{{ error_class($field_errors, 'quantity') }}" value="{{ $form['quantity'] }}" oninput="updateSummary()">
+                        <input type="number" min="1" max="{{ $max_stock_units }}" step="1" name="quantity" id="qty" class="input{{ error_class($field_errors, 'quantity') }}" value="{{ $form['quantity'] }}" oninput="updateSummary()">
                         {!! show_error($field_errors, 'quantity') !!}
                     </div>
 

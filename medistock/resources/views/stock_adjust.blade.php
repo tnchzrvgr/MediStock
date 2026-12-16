@@ -84,7 +84,7 @@ $amount = abs($row['change_qty']);
                 <div class="field-row">
                     <div class="field">
                         <label id="qtyLabel">Quantity to remove <span class="required">*</span></label>
-                        <input type="number" name="quantity" id="qty" class="input{{ error_class($field_errors, 'quantity') }}" value="{{ $form['quantity'] }}" oninput="updateNumbers()">
+                        <input type="number" name="quantity" id="qty" min="-{{ $max_stock_units }}" max="{{ $max_stock_units }}" step="1" class="input{{ error_class($field_errors, 'quantity') }}" value="{{ $form['quantity'] }}" oninput="updateNumbers()">
                         {!! show_error($field_errors, 'quantity') !!}
                         <span class="field-hint" id="qtyHint"></span>
                     </div>

@@ -37,7 +37,7 @@
                                     <td class="status-red">{{ date("M d, Y", strtotime($row['expiry_date'])) }}</td>
                                     <td>{{ $row['quantity'] . " " . unit_text($row['unit'], $row['quantity']) }}</td>
                                     <td>
-                                        <input type="number" name="qty[{{ $row['medicine_id'] }}]" min="1" max="{{ $row['quantity'] }}" value="{{ $row['expired_qty'] }}" class="input days-input">
+                                        <input type="number" name="qty[{{ $row['medicine_id'] }}]" min="1" max="{{ min($row['quantity'], $max_stock_units) }}" value="{{ min($row['expired_qty'], $max_stock_units) }}" class="input days-input">
                                         @if (isset($field_errors[$row['medicine_id']]))
                                             <span class="field-error">{{ $field_errors[$row['medicine_id']] }}</span>
                                         @endif

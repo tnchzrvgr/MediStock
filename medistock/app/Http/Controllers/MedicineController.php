@@ -25,19 +25,6 @@ class MedicineController extends Controller
             "max_stock"     => ""
         );
 
-        // a new medicine starts with the default minimum and maximum from the Settings page
-        if ($medicine_id == 0) {
-            try {
-                $settings = Proc::call('sp_get_settings');
-                if (count($settings) > 0) {
-                    $form['reorder_level'] = $settings[0]['default_min'];
-                    $form['max_stock'] = $settings[0]['default_max'];
-                }
-            } catch (\Exception $e) {
-                // settings.sql was not run yet, the boxes stay empty
-            }
-        }
-
         // editing: load the medicine from the database
         if ($medicine_id > 0) {
             $found = Proc::call('sp_get_medicine', array($medicine_id));
@@ -86,17 +73,19 @@ class MedicineController extends Controller
         if ($form['category_id'] == "") {
             $field_errors['category_id'] = "Please choose a category.";
         }
-        if (!is_numeric($form['unit_price']) || $form['unit_price'] <= 0) {
-            $field_errors['unit_price'] = "Enter a price greater than 0.";
+        $max_unit_price = (float) config('limits.unit_price_php');
+        if (!is_numeric($form['unit_price']) || $form['unit_price'] <= 0 || $form['unit_price'] > $max_unit_price) {
+            $field_errors['unit_price'] = "Enter a price greater than 0 and no more than ₱ " . number_format($max_unit_price, 2) . ".";
         }
-        if (!ctype_digit($form['quantity'])) {
-            $field_errors['quantity'] = "Enter a whole number (0 or more).";
+        $max_stock_units = (int) config('limits.stock_units');
+        if (!ctype_digit($form['quantity']) || (int) $form['quantity'] > $max_stock_units) {
+            $field_errors['quantity'] = "Enter a whole number from 0 to " . number_format($max_stock_units) . ".";
         }
-        if (!ctype_digit($form['reorder_level'])) {
-            $field_errors['reorder_level'] = "Enter a whole number (0 or more).";
+        if (!ctype_digit($form['reorder_level']) || (int) $form['reorder_level'] > $max_stock_units) {
+            $field_errors['reorder_level'] = "Enter a whole number from 0 to " . number_format($max_stock_units) . ".";
         }
-        if (!ctype_digit($form['max_stock'])) {
-            $field_errors['max_stock'] = "Enter a whole number.";
+        if (!ctype_digit($form['max_stock']) || (int) $form['max_stock'] > $max_stock_units) {
+            $field_errors['max_stock'] = "Enter a whole number from 0 to " . number_format($max_stock_units) . ".";
         } elseif (ctype_digit($form['reorder_level']) && (int) $form['max_stock'] <= (int) $form['reorder_level']) {
             $field_errors['max_stock'] = "Maximum must be higher than the minimum.";
         }
@@ -172,9 +161,10 @@ class MedicineController extends Controller
         $page_title = "Add / Edit Medicine";
         $page_subtitle = "Inventory › Medicine record";
         $current_page = "inventory";
+        $max_stock_units = (int) config('limits.stock_units');
 
         return view('add_medicine', compact('medicine_id', 'form', 'field_errors', 'duplicate', 'units', 'categories',
-            'preview_text', 'preview_label', 'preview_class', 'page_title', 'page_subtitle', 'current_page'));
+            'preview_text', 'preview_label', 'preview_class', 'max_stock_units', 'page_title', 'page_subtitle', 'current_page'));
     }
 
     // ---------- Medicine details page (the View link in Inventory) ----------

@@ -115,8 +115,10 @@ class UserController extends Controller
         // the password is required for a new user, but optional when editing
         if ($user_id == 0 && $password == "") {
             $field_errors['password'] = "Password is required.";
-        } elseif ($password != "" && strlen($password) < 6) {
-            $field_errors['password'] = "Use at least 6 characters.";
+        } elseif ($password != "" && \Illuminate\Support\Str::length($password) < 15) {
+            $field_errors['password'] = "Use at least 15 characters.";
+        } elseif ($password != "" && strlen($password) > config('limits.password_bytes')) {
+            $field_errors['password'] = "Password is too long.";
         } elseif ($password != $password2) {
             $field_errors['password2'] = "The passwords do not match.";
         }

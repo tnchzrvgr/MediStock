@@ -324,13 +324,19 @@ class RegisterController extends Controller
             'role' => 'required|in:Admin,Staff',
             'username' => 'required|alpha_dash|min:4|max:50',
             'email' => 'required|email|max:100',
-            'password' => 'required|min:8|confirmed',
+            'password' => 'required|min:15|max:' . config('limits.password_bytes') . '|confirmed',
             'confirm_info' => 'accepted'
         ), array(
             'confirm_info.accepted' => 'Please tick the box to confirm that your information is correct.',
             'password.confirmed' => 'The two passwords are not the same.',
             'username.alpha_dash' => 'Username can only have letters, numbers, dashes and underscores.'
         ));
+
+        if (strlen($request->input('password')) > config('limits.password_bytes')) {
+            return back()->withInput()->withErrors(array(
+                'password' => 'Password is too long.'
+            ));
+        }
 
         $age = $this->ageOf($request->input('birth_date'));
         if ($age < 18) {

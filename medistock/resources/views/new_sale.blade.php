@@ -21,7 +21,7 @@
                             <input type="hidden" name="medicine_id" value="{{ $pick }}">
                             <div class="field add-qty">
                                 <label>Quantity</label>
-                                <input type="number" name="quantity" class="input" value="1" min="1">
+                                <input type="number" name="quantity" class="input" value="1" min="1" max="{{ $max_stock_units }}" step="1">
                             </div>
                             <button type="submit" class="btn btn-primary add-btn">Add to Cart</button>
                         </form>

@@ -62,13 +62,13 @@
                 <div class="field-row">
                     <div class="field">
                         <label>Unit price (₱) <span class="required">*</span></label>
-                        <input type="text" name="unit_price" class="input{{ error_class($field_errors, 'unit_price') }}" value="{{ $form['unit_price'] }}">
+                        <input type="number" name="unit_price" min="0.01" max="{{ config('limits.unit_price_php') }}" step="0.01" class="input{{ error_class($field_errors, 'unit_price') }}" value="{{ $form['unit_price'] }}">
                         {!! show_error($field_errors, 'unit_price') !!}
                     </div>
 
                     <div class="field">
                         <label>Quantity on hand <span class="required">*</span></label>
-                        <input type="text" id="qty" name="quantity" class="input{{ error_class($field_errors, 'quantity') }}" value="{{ $form['quantity'] }}" oninput="updatePreview()">
+                        <input type="number" id="qty" name="quantity" min="0" max="{{ $max_stock_units }}" step="1" class="input{{ error_class($field_errors, 'quantity') }}" value="{{ $form['quantity'] }}" oninput="updatePreview()">
                         {!! show_error($field_errors, 'quantity') !!}
                     </div>
                 </div>
@@ -80,16 +80,16 @@
                 <div class="field-row">
                     <div class="field">
                         <label>Minimum stock level <span class="required">*</span></label>
-                        <input type="text" id="min" name="reorder_level" class="input{{ error_class($field_errors, 'reorder_level') }}" value="{{ $form['reorder_level'] }}" oninput="updatePreview()">
+                        <input type="number" id="min" name="reorder_level" min="0" max="{{ $max_stock_units }}" step="1" class="input{{ error_class($field_errors, 'reorder_level') }}" value="{{ $form['reorder_level'] }}" oninput="updatePreview()">
                         {!! show_error($field_errors, 'reorder_level') !!}
-                        <span class="field-hint">Alert when stock is at or below this level.</span>
+                        <span class="field-hint">Alert at or below this level. Maximum {{ number_format($max_stock_units) }} units.</span>
                     </div>
 
                     <div class="field">
                         <label>Maximum stock level <span class="required">*</span></label>
-                        <input type="text" id="max" name="max_stock" class="input{{ error_class($field_errors, 'max_stock') }}" value="{{ $form['max_stock'] }}" oninput="updatePreview()">
+                        <input type="number" id="max" name="max_stock" min="0" max="{{ $max_stock_units }}" step="1" class="input{{ error_class($field_errors, 'max_stock') }}" value="{{ $form['max_stock'] }}" oninput="updatePreview()">
                         {!! show_error($field_errors, 'max_stock') !!}
-                        <span class="field-hint">Flag as overstock when above this level.</span>
+                        <span class="field-hint">Flag as overstock when above this level. Maximum {{ number_format($max_stock_units) }} units.</span>
                     </div>
                 </div>
 

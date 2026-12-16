@@ -69,12 +69,12 @@
 
     <div class="two-cols">
         <div class="field">
-            <label for="password">Password (8 or more characters)</label>
-            <input type="password" name="password" id="password">
+            <label for="password">Password</label>
+            <input type="password" name="password" id="password" minlength="15" maxlength="{{ config('limits.password_bytes') }}">
         </div>
         <div class="field">
             <label for="password_confirmation">Confirm password</label>
-            <input type="password" name="password_confirmation" id="password_confirmation">
+            <input type="password" name="password_confirmation" id="password_confirmation" minlength="15" maxlength="{{ config('limits.password_bytes') }}">
         </div>
     </div>
 

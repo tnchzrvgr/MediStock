@@ -30,9 +30,6 @@ class SettingsController extends Controller
         $form['receipt_header'] = trim($request->input('receipt_header', ''));
         $form['receipt_footer'] = trim($request->input('receipt_footer', ''));
         $form['print_receipt']  = $request->has('print_receipt') ? 1 : 0;
-        $form['default_min']    = trim($request->input('default_min', ''));
-        $form['default_max']    = trim($request->input('default_max', ''));
-
         // near-expiry window: 30, 60, 90 or custom (the number typed in the box)
         $choice = $request->input('expiry_choice', '30');
         if ($choice == "custom") {
@@ -63,14 +60,6 @@ class SettingsController extends Controller
         if (strlen($form['receipt_footer']) > 150) {
             $field_errors['receipt_footer'] = "Use 150 characters or less.";
         }
-        if (!ctype_digit($form['default_min'])) {
-            $field_errors['default_min'] = "Enter a whole number (0 or more).";
-        }
-        if (!ctype_digit($form['default_max'])) {
-            $field_errors['default_max'] = "Enter a whole number.";
-        } elseif (ctype_digit($form['default_min']) && (int) $form['default_max'] <= (int) $form['default_min']) {
-            $field_errors['default_max'] = "Maximum must be higher than the minimum.";
-        }
         if (!ctype_digit((string) $form['expiry_days']) || $form['expiry_days'] < 1 || $form['expiry_days'] > 365) {
             $field_errors['expiry_days'] = "Enter a number of days from 1 to 365.";
         }
@@ -80,8 +69,7 @@ class SettingsController extends Controller
             Proc::call('sp_save_settings', array(
                 $form['pharmacy_name'], $form['address'], $form['contact_number'], $form['email'],
                 $form['receipt_header'], $form['receipt_footer'], $form['print_receipt'],
-                (int) $form['default_min'], (int) $form['default_max'], (int) $form['expiry_days'],
-                session('user_id')
+                (int) $form['expiry_days'], session('user_id')
             ));
 
             return redirect()->route('settings')->with('flash', array("type" => "success", "text" => "Settings saved."));
@@ -109,7 +97,7 @@ class SettingsController extends Controller
 
         // header settings
         $page_title = "Settings";
-        $page_subtitle = "Configure your pharmacy profile, receipts, and inventory defaults";
+        $page_subtitle = "Configure your pharmacy profile, receipts, and expiry alerts";
         $current_page = "settings";
 
         return view('settings', compact('form', 'field_errors', 'expiry_choice', 'page_title', 'page_subtitle', 'current_page'));

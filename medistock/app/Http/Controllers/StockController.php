@@ -34,6 +34,14 @@ class StockController extends Controller
         $form['batch_no']    = trim($request->input('batch_no', ''));
         $form['expiry_date'] = trim($request->input('expiry_date', ''));
         $form['received']    = trim($request->input('received', ''));
+        $max_stock_units = (int) config('limits.stock_units');
+        $chosen = null;
+        foreach (Proc::call('sp_stock_in_medicines') as $medicine) {
+            if ($medicine['medicine_id'] == $form['medicine_id']) {
+                $chosen = $medicine;
+                break;
+            }
+        }
 
         // check the fields
         $field_errors = array();
@@ -51,11 +59,13 @@ class StockController extends Controller
                 $field_errors['supplier'] = "This supplier is not active. Please choose another one.";
             }
         }
-        if ($form['medicine_id'] == 0) {
+        if ($chosen == null) {
             $field_errors['medicine_id'] = "Please choose a medicine.";
         }
-        if (!ctype_digit($form['quantity']) || (int) $form['quantity'] < 1) {
-            $field_errors['quantity'] = "Enter a whole number of 1 or more.";
+        if (!ctype_digit($form['quantity']) || (int) $form['quantity'] < 1 || (int) $form['quantity'] > $max_stock_units) {
+            $field_errors['quantity'] = "Enter a whole number from 1 to " . number_format($max_stock_units) . ".";
+        } elseif ($chosen != null && $chosen['quantity'] + (int) $form['quantity'] > $max_stock_units) {
+            $field_errors['quantity'] = "Total stock cannot exceed " . number_format($max_stock_units) . " units.";
         }
         if ($form['batch_no'] == "") {
             $field_errors['batch_no'] = "Batch number is required.";
@@ -102,9 +112,10 @@ class StockController extends Controller
         $page_title = "Stock-In";
         $page_subtitle = "Record stock received from a supplier";
         $current_page = "inventory";
+        $max_stock_units = (int) config('limits.stock_units');
 
         return view('stock_in', compact('medicines', 'suppliers', 'history', 'form', 'field_errors',
-            'page_title', 'page_subtitle', 'current_page'));
+            'max_stock_units', 'page_title', 'page_subtitle', 'current_page'));
     }
 
     // ---------- Remove Expired Stock ----------
@@ -137,8 +148,9 @@ class StockController extends Controller
             $row = $list[$id];
             $qty = isset($quantities[$id]) ? trim($quantities[$id]) : '';
 
-            if (!ctype_digit($qty) || (int) $qty < 1 || (int) $qty > $row['quantity']) {
-                $problems[$id] = "Enter 1 to " . $row['quantity'] . ".";
+            $max_removal = min((int) $row['quantity'], (int) config('limits.stock_units'));
+            if (!ctype_digit($qty) || (int) $qty < 1 || (int) $qty > $max_removal) {
+                $problems[$id] = "Enter 1 to " . number_format($max_removal) . ".";
                 continue;
             }
 
@@ -172,8 +184,9 @@ class StockController extends Controller
         $page_title = "Remove Expired Stock";
         $page_subtitle = is_admin() ? "Take expired medicines out of the stock" : "Send expired medicines to the owner for removal";
         $current_page = "inventory";
+        $max_stock_units = (int) config('limits.stock_units');
 
-        return view('stock_expired', compact('expired', 'field_errors', 'page_title', 'page_subtitle', 'current_page'));
+        return view('stock_expired', compact('expired', 'field_errors', 'max_stock_units', 'page_title', 'page_subtitle', 'current_page'));
     }
 
     // ---------- Stock Adjustment ----------
@@ -219,6 +232,8 @@ class StockController extends Controller
         $change = 0;
         if (!preg_match('/^-?\d+$/', $form['quantity']) || (int) $form['quantity'] == 0) {
             $field_errors['quantity'] = "Enter a whole number that is not 0.";
+        } elseif (abs((int) $form['quantity']) > config('limits.stock_units')) {
+            $field_errors['quantity'] = "Enter a quantity from -" . number_format(config('limits.stock_units')) . " to " . number_format(config('limits.stock_units')) . ".";
         } elseif ($form['reason'] == "Count correction") {
             $change = (int) $form['quantity'];
         } elseif ((int) $form['quantity'] < 0) {
@@ -229,6 +244,8 @@ class StockController extends Controller
 
         if (count($field_errors) == 0 && $chosen['quantity'] + $change < 0) {
             $field_errors['quantity'] = "You cannot remove more than the current stock (" . $chosen['quantity'] . ").";
+        } elseif (count($field_errors) == 0 && $chosen['quantity'] + $change > config('limits.stock_units')) {
+            $field_errors['quantity'] = "Total stock cannot exceed " . number_format(config('limits.stock_units')) . " units.";
         }
 
         if (strlen($form['notes']) > 200) {
@@ -247,7 +264,6 @@ class StockController extends Controller
             if (count($answer) > 0 && $answer[0]['result'] == "requested") {
                 return redirect()->route('stock.adjust')->with('flash', array("type" => "success", "text" => "Request sent. The stock will change after the owner approves it."));
             }
-
             $field_errors['quantity'] = "The adjustment could not be saved. Please check the quantity.";
         }
 
@@ -295,8 +311,9 @@ class StockController extends Controller
             $page_subtitle = "Send a correction to the owner for approval — the stock changes after it is approved";
         }
         $current_page = "inventory";
+        $max_stock_units = (int) config('limits.stock_units');
 
         return view('stock_adjust', compact('medicines', 'log', 'pending', 'reasons', 'form', 'field_errors',
-            'page_title', 'page_subtitle', 'current_page'));
+            'max_stock_units', 'page_title', 'page_subtitle', 'current_page'));
     }
 }

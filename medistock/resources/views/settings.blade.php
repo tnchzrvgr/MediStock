@@ -68,22 +68,7 @@
                 <div class="settings-col">
 
                     <div class="card form-card">
-                        <h3 class="form-title">Inventory Defaults</h3>
-
-                        <div class="field-row">
-                            <div class="field">
-                                <label>Default minimum stock (units)</label>
-                                <input type="text" name="default_min" class="input{{ error_class($field_errors, 'default_min') }}" value="{{ $form['default_min'] }}">
-                                {!! show_error($field_errors, 'default_min') !!}
-                            </div>
-
-                            <div class="field">
-                                <label>Default maximum stock (units)</label>
-                                <input type="text" name="default_max" class="input{{ error_class($field_errors, 'default_max') }}" value="{{ $form['default_max'] }}">
-                                {!! show_error($field_errors, 'default_max') !!}
-                            </div>
-                        </div>
-
+                        <h3 class="form-title">Expiry Settings</h3>
                         <div class="field">
                             <label>Near-expiry window</label>
                             <div class="segmented seg-left">
@@ -93,7 +78,7 @@
                                 <label class="pay-option"><input type="radio" name="expiry_choice" value="custom" {{ $expiry_choice == 'custom' ? 'checked' : '' }} onclick="expiryChanged()"><span>Custom</span></label>
                             </div>
                             <div id="customBox" class="custom-days" style="display: {{ $expiry_choice == 'custom' ? 'flex' : 'none' }}">
-                                <input type="text" name="custom_days" id="customDays" class="input days-input{{ error_class($field_errors, 'expiry_days') }}" value="{{ $expiry_choice == 'custom' ? $form['expiry_days'] : '' }}">
+                                <input type="number" name="custom_days" id="customDays" min="1" max="365" step="1" class="input days-input{{ error_class($field_errors, 'expiry_days') }}" value="{{ $expiry_choice == 'custom' ? $form['expiry_days'] : '' }}">
                                 <span>days</span>
                             </div>
                             {!! show_error($field_errors, 'expiry_days') !!}
