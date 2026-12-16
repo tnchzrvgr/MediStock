@@ -28,9 +28,7 @@ comes from a fresh Laravel project, then you copy our files on top of it.
        login.sql, dashboard.sql, inventory.sql, sales.sql, analytics.sql, add_medicine.sql,
        new_sale.sql, users.sql, backup.sql, settings.sql, receipt.sql, transactions.sql, suppliers.sql, stock_in.sql, stock_adjust.sql, reports.sql, alerts.sql, detail_pages.sql
 
-   For an existing database, run `cleanup_unused.sql` to refresh the Settings and Backup procedures without changing table data. Legacy inventory-default columns, if present, are ignored. The fixed stock cap is 10,000 units per medicine, and unit prices are capped at ₱3,000.00; new passwords must be at least 15 characters.
-
-   If Settings or Backup shows a server error because a procedure is missing, run `settings_routines_repair.sql` in phpMyAdmin. It recreates those procedures without dropping data.
+   For an existing database, select it in phpMyAdmin and run `settings_cleanup_repair.sql`. It safely removes obsolete Settings columns when present and recreates the Settings and Backup procedures without dropping table data. The fixed stock cap is 10,000 units per medicine, and unit prices are capped at ₱3,000.00; new passwords must be at least 15 characters.
 
    (If phpMyAdmin ever shows "There are no routines", or the pages show a server error, run rebuild_routines.sql. It only re-creates the views and procedures, so your data is kept.)
 

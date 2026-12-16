@@ -74,25 +74,13 @@ class BackupController extends Controller
             $next_note = $settings['schedule'] . " schedule";
         }
 
-        // the rows of the history table
-        $history_rows = array();
-        foreach ($history as $row) {
-            $history_rows[] = array(
-                "id" => $row['backup_id'],
-                "date" => date("M j, Y g:i A", strtotime($row['created_at'])),
-                "type" => $row['backup_type'],
-                "size" => file_size_text($row['size_bytes']),
-                "status" => $row['status']
-            );
-        }
-
         // header settings
         $page_title = "Backup & Security";
         $page_subtitle = "Protect your data with backups and session control";
         $current_page = "backup";
 
         return view('backup', compact('settings', 'schedules', 'times', 'keep_options', 'timeouts',
-            'last_text', 'last_status', 'last_class', 'size_text', 'next_text', 'next_note', 'history_rows',
+            'last_text', 'last_status', 'last_class', 'size_text', 'next_text', 'next_note',
             'page_title', 'page_subtitle', 'current_page'));
     }
 

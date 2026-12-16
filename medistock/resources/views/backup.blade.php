@@ -109,49 +109,6 @@
             </form>
         </div>
 
-        <!-- backup history table -->
-        <div class="card table-card">
-            <h3 class="card-title">Backup History</h3>
-            <div class="table-wrap">
-                <table class="data-table">
-                    <tr>
-                        <th>DATE &amp; TIME</th>
-                        <th>TYPE</th>
-                        <th>SIZE</th>
-                        <th>STATUS</th>
-                        <th>ACTIONS</th>
-                    </tr>
-
-                    @if (count($history_rows) == 0)
-                        <tr><td colspan="5" class="empty-row">No backups yet. Click Back Up Now to make the first one.</td></tr>
-                    @endif
-
-                    @foreach ($history_rows as $row)
-                        <tr>
-                            <td class="cell-strong">{{ $row['date'] }}</td>
-                            <td>{{ $row['type'] }}</td>
-                            <td>{{ $row['size'] }}</td>
-                            <td class="{{ $row['status'] == 'Successful' ? 'status-green' : 'status-red' }}">{{ $row['status'] }}</td>
-                            <td class="cell-actions">
-                                @if ($row['status'] == 'Successful')
-                                    <a href="{{ route('backup.download', ['id' => $row['id']]) }}">Download</a> ·
-                                    <form method="POST" action="{{ route('backup.restore') }}" class="inline-form" onsubmit="return confirm('Restore this backup? The current data will be replaced.');">
-                                        @csrf
-                                        <input type="hidden" name="backup_id" value="{{ $row['id'] }}">
-                                        <button type="submit" class="link-btn">Restore</button>
-                                    </form>
-                                @else
-                                    <form method="POST" action="{{ route('backup.retry') }}" class="inline-form">
-                                        @csrf
-                                        <button type="submit" class="link-btn">Retry</button>
-                                    </form>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </table>
-            </div>
-        </div>
 @endsection
 
 @push('scripts')
