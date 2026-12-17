@@ -107,6 +107,7 @@
                 <span class="kpi-label">Inventory Value (what we paid)</span>
                 <span class="kpi-value" data-text="inventory_value">{{ $t['inventory_value'] }}</span>
                 <span class="pill {{ $p['inventory'][0] }}" data-pill="inventory">{{ $p['inventory'][1] }}</span>
+                <span class="pill {{ $p['expired'][0] }}" data-pill="expired">{{ $p['expired'][1] }}</span>
             </div>
         </div>
 
@@ -200,10 +201,10 @@
             </div>
 
             <div class="chips" id="stockChips">
-                <button type="button" class="chip active" data-status="all">All ({{ count($stock_rows) }})</button>
+                <button type="button" class="chip active" data-status="all">All medicines ({{ $stock_sellable_count }})</button>
                 @foreach (array('Out of Stock', 'Expired', 'Low Stock', 'Expiring Soon', 'Overstock', 'In Stock') as $status)
                     @if (isset($stock_counts[$status]))
-                        <button type="button" class="chip" data-status="{{ $status }}">{{ $status }} ({{ $stock_counts[$status] }})</button>
+                        <button type="button" class="chip" data-status="{{ $status }}">{{ $status }}{{ $status == 'Expired' ? ' (not counted above)' : '' }} ({{ $stock_counts[$status] }})</button>
                     @endif
                 @endforeach
             </div>
@@ -224,7 +225,7 @@
                     </thead>
                     <tbody>
                         @foreach ($stock_rows as $row)
-                            <tr data-status="{{ $row['status'] }}" data-name="{{ strtolower($row['medicine_name']) }}">
+                            <tr data-status="{{ $row['status'] }}" data-name="{{ strtolower($row['medicine_name']) }}" @if ($row['status'] == 'Expired') style="display:none" @endif>
                                 <td class="cell-strong">{{ $row['medicine_name'] }}</td>
                                 <td>{{ $row['category_name'] }}</td>
                                 <td>{{ number_format($row['quantity']) . ' ' . $row['unit'] }}</td>
@@ -239,14 +240,19 @@
                     </tbody>
                     <tfoot>
                         <tr>
-                            <td colspan="6" class="cell-strong">Total money in stock (what we paid)</td>
-                            <td class="cell-bold" id="stockTotal" data-all="{{ round($stock_cost_total, 2) }}">₱ {{ number_format($stock_cost_total, 2) }}</td>
+                            <td colspan="6" class="cell-strong">Total money in stock that can be sold (what we paid)</td>
+                            <td class="cell-bold" id="stockTotal">₱ {{ number_format($stock_cost_total, 2) }}</td>
+                            <td></td>
+                        </tr>
+                        <tr id="expiredRow" @if (!isset($stock_counts['Expired'])) style="display:none" @endif>
+                            <td colspan="6" class="cell-strong">Expired stock, not counted (money lost)</td>
+                            <td class="cell-bold expired-money" id="expiredTotal">₱ {{ number_format($stock_expired_total, 2) }}</td>
                             <td></td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
-            <p class="insight">Value (cost) = what we paid for the stock on the shelf, using the cost of the newest batches (the oldest batches are sold first). The total is the same as the "Inventory Value" card.</p>
+            <p class="insight">Value (cost) = what we paid for the stock on the shelf, using the cost of the newest batches (the oldest batches are sold first). Expired medicines are not counted in "All medicines" or in the Inventory Value card. They are shown with the Expired button, as money lost.</p>
         </div>
 
         <!-- recent sales -->

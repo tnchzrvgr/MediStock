@@ -104,3 +104,5 @@
 .dash .stock-scroll { max-height: 440px; overflow: auto; }
 .dash .stock-scroll thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
 .dash .stock-scroll tfoot td { position: sticky; bottom: 0; background: #f8fafc; border-top: 2px solid var(--slate-200); font-size: 12px; }
+.dash .expired-money { color: #dc2626; }
+.dash .kpi-card .pill { white-space: normal; line-height: 1.4; }

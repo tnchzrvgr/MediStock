@@ -360,31 +360,49 @@
         var stockRows = stockTable.querySelectorAll("tbody tr[data-status]");
         var noRow = stockTable.querySelector(".stock-empty");
         var totalCell = document.getElementById("stockTotal");
+        var expiredCell = document.getElementById("expiredTotal");
+        var expiredRow = document.getElementById("expiredRow");
         var chosenStatus = "all";
 
-        // the money in stock of the rows that are shown
+        // the money in stock of a row
         function rowCost(row) {
             var text = row.children[6].textContent.replace(/[^0-9.]/g, "");
             return parseFloat(text) || 0;
         }
+        function pesoText(n) {
+            return "\u20B1 " + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
 
+        // "All medicines" does not show the expired ones (they have their own button)
         function filterStock() {
             var word = searchBox.value.toLowerCase().replace(/^\s+|\s+$/g, "");
             var shown = 0;
-            var money = 0;
+            var sellable = 0;
+            var expired = 0;
             for (var i = 0; i < stockRows.length; i++) {
-                var okStatus = (chosenStatus == "all" || stockRows[i].getAttribute("data-status") == chosenStatus);
+                var status = stockRows[i].getAttribute("data-status");
+                var okStatus = (chosenStatus == "all") ? (status != "Expired") : (status == chosenStatus);
                 var okName = (word == "" || stockRows[i].getAttribute("data-name").indexOf(word) !== -1);
                 var show = okStatus && okName;
                 stockRows[i].style.display = show ? "" : "none";
                 if (show) {
                     shown++;
-                    money += rowCost(stockRows[i]);
+                    if (status == "Expired") {
+                        expired += rowCost(stockRows[i]);
+                    } else {
+                        sellable += rowCost(stockRows[i]);
+                    }
                 }
             }
             noRow.style.display = shown == 0 ? "" : "none";
-            totalCell.textContent = "\u20B1 " + money.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            totalCell.textContent = pesoText(sellable);
+            if (expiredCell) {
+                expiredCell.textContent = pesoText(expired);
+                expiredRow.style.display = (chosenStatus == "Expired") ? "" : "none";
+            }
         }
+        // show the right rows when the page opens
+        filterStock();
 
         for (var k = 0; k < chips.length; k++) {
             chips[k].addEventListener("click", function () {

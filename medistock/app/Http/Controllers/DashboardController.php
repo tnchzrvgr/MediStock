@@ -55,12 +55,21 @@ class DashboardController extends Controller
         $stock_rows = Proc::call('sp_dash_stock_table');
         $stock_counts = array();
         $stock_cost_total = 0;
+        $stock_expired_total = 0;
+        $stock_sellable_count = 0;
         foreach ($stock_rows as $row) {
             if (!isset($stock_counts[$row['status']])) {
                 $stock_counts[$row['status']] = 0;
             }
             $stock_counts[$row['status']]++;
-            $stock_cost_total = $stock_cost_total + (float) $row['cost_value'];
+
+            // expired medicines are NOT part of the medicine count or the stock value (shown apart)
+            if ($row['status'] == "Expired") {
+                $stock_expired_total = $stock_expired_total + (float) $row['cost_value'];
+            } else {
+                $stock_cost_total = $stock_cost_total + (float) $row['cost_value'];
+                $stock_sellable_count++;
+            }
         }
 
         // header settings
@@ -69,7 +78,7 @@ class DashboardController extends Controller
         $current_page = "dashboard";
 
         return view('dashboard', compact('data', 'days', 'attention_rows', 'attention_total', 'recent_rows',
-            'stock_rows', 'stock_counts', 'stock_cost_total',
+            'stock_rows', 'stock_counts', 'stock_cost_total', 'stock_expired_total', 'stock_sellable_count',
             'page_title', 'page_subtitle', 'current_page'));
     }
 
@@ -143,6 +152,13 @@ class DashboardController extends Controller
         // stock value: what we paid (cost) and what it can bring (selling price)
         $potential = $kpi['inventory_sell'] - $kpi['inventory_cost'];
         $pills['inventory'] = array("pill-blue", "At selling price: " . $this->peso($kpi['inventory_sell']) . " (+" . $this->peso($potential) . " if all sold)");
+
+        // expired stock is not counted in the value: it is shown apart as money lost
+        if ($kpi['expired_count'] > 0) {
+            $pills['expired'] = array("pill-danger", "Expired, not counted: " . $this->peso($kpi['expired_cost']) . " (" . $kpi['expired_count'] . ($kpi['expired_count'] == 1 ? " medicine)" : " medicines)"));
+        } else {
+            $pills['expired'] = array("pill-up", "No expired stock");
+        }
 
         $text['today_value'] = $this->peso($kpi['today_sales']);
         $text['sales_label'] = "Total Sales (" . $period_title . ")";
