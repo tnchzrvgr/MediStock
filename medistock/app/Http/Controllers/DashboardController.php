@@ -5,7 +5,8 @@ namespace App\Http\Controllers;
 use App\Support\Proc;
 use Illuminate\Http\Request;
 
-// Dashboard page (descriptive analytics: what is happening in the pharmacy now)
+// Dashboard page: sales and profit (what is happening in the pharmacy now)
+// plus a warning list on top and the stock of every medicine.
 class DashboardController extends Controller
 {
     // money text, example: ₱ 1,250.50
@@ -45,16 +46,30 @@ class DashboardController extends Controller
 
         $data = $this->build($days);
 
-        // these two tables do not change with the buttons
+        // these parts show the stock now, so they do not change with the buttons
         $attention_rows = Proc::call('sp_dash_attention');
+        $attention_total = count($attention_rows) > 0 ? (int) $attention_rows[0]['total_rows'] : 0;
         $recent_rows = Proc::call('sp_dash_recent_sales');
+
+        // the stock of every medicine (table) and how many medicines have each status
+        $stock_rows = Proc::call('sp_dash_stock_table');
+        $stock_counts = array();
+        $stock_cost_total = 0;
+        foreach ($stock_rows as $row) {
+            if (!isset($stock_counts[$row['status']])) {
+                $stock_counts[$row['status']] = 0;
+            }
+            $stock_counts[$row['status']]++;
+            $stock_cost_total = $stock_cost_total + (float) $row['cost_value'];
+        }
 
         // header settings
         $page_title = "Dashboard";
         $page_subtitle = date("l, M j") . " — here's what's happening across your pharmacy";
         $current_page = "dashboard";
 
-        return view('dashboard', compact('data', 'days', 'attention_rows', 'recent_rows',
+        return view('dashboard', compact('data', 'days', 'attention_rows', 'attention_total', 'recent_rows',
+            'stock_rows', 'stock_counts', 'stock_cost_total',
             'page_title', 'page_subtitle', 'current_page'));
     }
 
@@ -81,7 +96,7 @@ class DashboardController extends Controller
         // ---------- cards ----------
         $kpi_rows = Proc::call('sp_dash_kpis', array($days));
         if (count($kpi_rows) == 0) {
-            abort(500, "No dashboard data found. Please run dashboard_analytics.sql in phpMyAdmin first.");
+            abort(500, "No dashboard data found. Please run dashboard_v2.sql in phpMyAdmin first.");
         }
         $kpi = $kpi_rows[0];
 
@@ -118,7 +133,6 @@ class DashboardController extends Controller
         $avg_before = $kpi['orders_before'] > 0 ? $kpi['sales_before'] / $kpi['orders_before'] : 0;
         $pills['avg'] = $this->change($avg_now, $avg_before, $is_today ? "yesterday" : "before");
 
-        $margin = $kpi['item_revenue_now'] > 0 ? ($kpi['profit_now'] / $kpi['item_revenue_now']) * 100 : 0;
         if ($is_today) {
             // today is not finished, so comparing it with a whole day would be unfair
             $pills['profit'] = array("pill-blue", "Today so far. Yesterday (whole day): " . $this->peso($kpi['profit_before']));
@@ -126,18 +140,16 @@ class DashboardController extends Controller
             $pills['profit'] = $this->change($kpi['profit_now'], $kpi['profit_before'], "before");
         }
 
-        $need_attention = $kpi['out_of_stock'] + $kpi['low_stock'] + $kpi['expired_items'];
-        $pills['inventory'] = array(
-            $need_attention > 0 ? "pill-danger" : "pill-up",
-            $kpi['out_of_stock'] . " out of stock · " . $kpi['low_stock'] . " running low · " . $kpi['expired_items'] . " expired"
-        );
+        // stock value: what we paid (cost) and what it can bring (selling price)
+        $potential = $kpi['inventory_sell'] - $kpi['inventory_cost'];
+        $pills['inventory'] = array("pill-blue", "At selling price: " . $this->peso($kpi['inventory_sell']) . " (+" . $this->peso($potential) . " if all sold)");
 
         $text['today_value'] = $this->peso($kpi['today_sales']);
         $text['sales_label'] = "Total Sales (" . $period_title . ")";
         $text['sales_value'] = $this->peso($kpi['sales_now']);
         $text['avg_value'] = $this->peso($avg_now);
         $text['profit_value'] = $this->peso($kpi['profit_now']);
-        $text['inventory_value'] = $this->peso($kpi['inventory_value']);
+        $text['inventory_value'] = $this->peso($kpi['inventory_cost']);
 
         // ---------- sales trend ----------
         $trend_labels = array();
@@ -197,25 +209,11 @@ class DashboardController extends Controller
             $text['trend_note'] = "compared with the " . $days . " days before";
         }
 
-        // ---------- stock health (donut) ----------
-        $health_counts = array();
-        foreach (Proc::call('sp_dash_stock_health') as $row) {
-            $health_counts[$row['status']] = (int) $row['total'];
-        }
-        $health_labels = array();
-        $health_values = array();
-        foreach (array("In Stock", "Low Stock", "Out of Stock", "Expired", "Expiring Soon", "Overstock") as $name) {
-            if (isset($health_counts[$name])) {
-                $health_labels[] = $name;
-                $health_values[] = $health_counts[$name];
-            }
-        }
-
         // ---------- the other charts ----------
         $top_rows = Proc::call('sp_dash_top_sellers', array($days));
         $category_rows = Proc::call('sp_dash_category_sales', array($days));
         $payment_rows = Proc::call('sp_dash_payment', array($days));
-        $profit_rows = Proc::call('sp_dash_profit_leaders', array($days));
+        $profit_rows = Proc::call('sp_dash_profit_batches', array($days));
 
         $top_names = array();
         $top_units = array();
@@ -246,10 +244,19 @@ class DashboardController extends Controller
             $pay_sum = $pay_sum + (float) $row['total'];
         }
 
-        // the profit table (plain text rows, so the page can fill it without reloading)
+        // the profit table: medicine, actual batch, units, sales, batch cost, profit, profit %
         $profit_table = array();
         foreach ($profit_rows as $row) {
-            $profit_table[] = array($row['medicine_name'], $this->peso($row['profit']), $row['margin'] . "%");
+            $batch = ($row['batch_no'] == "" || $row['batch_no'] == "-") ? "No batch record" : $row['batch_no'];
+            $profit_table[] = array(
+                $row['medicine_name'],
+                $batch,
+                number_format($row['units']),
+                $this->peso($row['revenue']),
+                $this->peso($row['cost']),
+                $this->peso($row['profit']),
+                $row['margin'] . "%"
+            );
         }
 
         // notes on top of the cards
@@ -279,12 +286,6 @@ class DashboardController extends Controller
         }
         $text['ins_trend'] = $insight_trend;
 
-        $insight_stock = $need_attention . " of " . $kpi['total_medicines'] . " medicines need action now (out of stock, running low or expired).";
-        if ($kpi['expiring_items'] > 0) {
-            $insight_stock .= " " . $kpi['expiring_items'] . " more will expire within 60 days.";
-        }
-        $text['ins_stock'] = $insight_stock;
-
         $text['ins_top'] = "No sales in this period.";
         if (count($top_rows) > 0) {
             $share = $kpi['item_revenue_now'] > 0 ? ($top_revenue[0] / $kpi['item_revenue_now']) * 100 : 0;
@@ -308,7 +309,7 @@ class DashboardController extends Controller
 
         $text['ins_profit'] = "No profit data in this period.";
         if (count($profit_rows) > 0) {
-            $text['ins_profit'] = $profit_rows[0]['medicine_name'] . " gives the most profit (" . $this->peso($profit_rows[0]['profit']) . ", " . $profit_rows[0]['margin'] . "% of its sales is profit). Profit = selling price minus what we paid the supplier.";
+            $text['ins_profit'] = "Profit = sales minus the cost of the actual batch that was sold (oldest batch first). Highest: " . $profit_rows[0]['medicine_name'] . " (batch " . $profit_rows[0]['batch_no'] . ") with " . $this->peso($profit_rows[0]['profit']) . ".";
         }
 
         return array(
@@ -323,8 +324,6 @@ class DashboardController extends Controller
                 "trendBefore" => $trend_before,
                 "trendNowLabel" => $trend_now_label,
                 "trendBeforeLabel" => $trend_before_label,
-                "healthLabels" => $health_labels,
-                "healthValues" => $health_values,
                 "topNames" => $top_names,
                 "topUnits" => $top_units,
                 "topRevenue" => $top_revenue,

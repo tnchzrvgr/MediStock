@@ -71,3 +71,36 @@
     font-size: 13px;
 }
 .dash .chart-empty[style*="block"] { display: flex !important; }
+
+/* ---------- v2 additions ---------- */
+.dash .dash-link { margin-left: auto; text-decoration: none; }
+
+/* warning card on top */
+.dash .alert-card { border-left: 4px solid #d97706; }
+.dash .alert-card .card-note a { color: var(--primary-600); font-weight: 600; text-decoration: none; }
+.dash .alert-card .card-head { margin-bottom: 12px; }
+
+/* tables with many columns: the browser decides the width of the columns */
+.dash .auto-table { table-layout: auto; }
+.dash .auto-table th, .dash .auto-table td { padding-right: 12px; vertical-align: middle; }
+.dash .table-card .card-head { margin-bottom: 14px; }
+
+/* status words */
+.dash .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.dash .badge-red { background: #fef2f2; color: #dc2626; }
+.dash .badge-dark { background: #7f1d1d; color: #fff; }
+.dash .badge-amber { background: #fff7ed; color: #c2410c; }
+.dash .badge-yellow { background: #fefce8; color: #a16207; }
+.dash .badge-blue { background: #eff6ff; color: #2563eb; }
+.dash .badge-green { background: #ecfdf5; color: #059669; }
+.dash .badge-gray { background: #f1f5f9; color: #475569; }
+
+/* stock table: filter buttons, search, scroll */
+.dash .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.dash .chip { padding: 6px 12px; border: 1px solid var(--slate-200); border-radius: 999px; background: #fff; color: var(--slate-600); font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit; }
+.dash .chip:hover { border-color: var(--primary-600); }
+.dash .chip.active { background: var(--primary-600); border-color: var(--primary-600); color: #fff; }
+.dash .stock-search { padding: 7px 12px; border: 1px solid var(--slate-200); border-radius: 8px; font-size: 12px; font-family: inherit; min-width: 200px; }
+.dash .stock-scroll { max-height: 440px; overflow: auto; }
+.dash .stock-scroll thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
+.dash .stock-scroll tfoot td { position: sticky; bottom: 0; background: #f8fafc; border-top: 2px solid var(--slate-200); font-size: 12px; }

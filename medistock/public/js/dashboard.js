@@ -49,14 +49,6 @@
     var GRAY = "#94a3b8";
     var GRID = "#e2e8f0";
 
-    var healthColors = {
-        "In Stock": "#059669",
-        "Low Stock": "#d97706",
-        "Out of Stock": "#dc2626",
-        "Expired": "#7f1d1d",
-        "Expiring Soon": "#eab308",
-        "Overstock": "#2563eb"
-    };
     var payColors = { "Cash": "#059669", "GCash": "#2563eb", "Card": "#94a3b8", "HMO": "#d97706" };
 
     function peso(n) {
@@ -143,18 +135,6 @@
             })
         });
 
-        charts.health = new Chart(document.getElementById("healthChart"), {
-            type: "doughnut",
-            data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderWidth: 2, borderColor: "#fff" }] },
-            options: Object.assign({}, baseOptions, {
-                cutout: "62%",
-                plugins: {
-                    legend: { position: "bottom", labels: { boxWidth: 10, usePointStyle: true } },
-                    tooltip: { callbacks: { label: function (c) { return c.label + ": " + c.parsed + " medicines"; } } }
-                }
-            })
-        });
-
         charts.top = new Chart(document.getElementById("topChart"), {
             type: "bar",
             data: { labels: [], datasets: [{ data: [], backgroundColor: TEAL, borderRadius: 4, maxBarThickness: 18 }] },
@@ -227,12 +207,6 @@
         charts.trend.update();
         showEmpty("trendChart", sum(DASH.trendNow) + sum(DASH.trendBefore) <= 0);
 
-        charts.health.data.labels = DASH.healthLabels;
-        charts.health.data.datasets[0].data = DASH.healthValues;
-        charts.health.data.datasets[0].backgroundColor = colorsFor(DASH.healthLabels, healthColors);
-        charts.health.update();
-        showEmpty("healthChart", sum(DASH.healthValues) <= 0);
-
         charts.top.data.labels = DASH.topNames;
         charts.top.data.datasets[0].data = DASH.topRevenue;
         charts.top.update();
@@ -282,7 +256,7 @@
         }
     }
 
-    // the "Most Profitable Medicines" table
+    // the "Most Profitable Medicines" table (7 columns)
     function applyProfitTable(rows) {
         var body = document.getElementById("profitBody");
         body.innerHTML = "";
@@ -290,7 +264,7 @@
         if (rows.length == 0) {
             var empty = document.createElement("tr");
             var cell = document.createElement("td");
-            cell.colSpan = 3;
+            cell.colSpan = 7;
             cell.className = "empty-row";
             cell.textContent = "No sales in this period";
             empty.appendChild(cell);
@@ -298,13 +272,15 @@
             return;
         }
 
-        var classes = ["cell-strong", "cell-bold", ""];
+        // first column bold, "profit" column (6th) bold
         for (var i = 0; i < rows.length; i++) {
             var tr = document.createElement("tr");
-            for (var c = 0; c < 3; c++) {
+            for (var c = 0; c < rows[i].length; c++) {
                 var td = document.createElement("td");
-                if (classes[c] != "") {
-                    td.className = classes[c];
+                if (c == 0) {
+                    td.className = "cell-strong";
+                } else if (c == 5) {
+                    td.className = "cell-bold";
                 }
                 td.textContent = rows[i][c];
                 tr.appendChild(td);
@@ -374,5 +350,50 @@
             }
             loadDays(parseInt(this.getAttribute("data-days"), 10));
         });
+    }
+
+    // ---------- "Stock of Medicines" table: filter by status and search by name ----------
+    var stockTable = document.getElementById("stockTable");
+    if (stockTable) {
+        var chips = document.querySelectorAll("#stockChips .chip");
+        var searchBox = document.getElementById("stockSearch");
+        var stockRows = stockTable.querySelectorAll("tbody tr[data-status]");
+        var noRow = stockTable.querySelector(".stock-empty");
+        var totalCell = document.getElementById("stockTotal");
+        var chosenStatus = "all";
+
+        // the money in stock of the rows that are shown
+        function rowCost(row) {
+            var text = row.children[6].textContent.replace(/[^0-9.]/g, "");
+            return parseFloat(text) || 0;
+        }
+
+        function filterStock() {
+            var word = searchBox.value.toLowerCase().replace(/^\s+|\s+$/g, "");
+            var shown = 0;
+            var money = 0;
+            for (var i = 0; i < stockRows.length; i++) {
+                var okStatus = (chosenStatus == "all" || stockRows[i].getAttribute("data-status") == chosenStatus);
+                var okName = (word == "" || stockRows[i].getAttribute("data-name").indexOf(word) !== -1);
+                var show = okStatus && okName;
+                stockRows[i].style.display = show ? "" : "none";
+                if (show) {
+                    shown++;
+                    money += rowCost(stockRows[i]);
+                }
+            }
+            noRow.style.display = shown == 0 ? "" : "none";
+            totalCell.textContent = "\u20B1 " + money.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        for (var k = 0; k < chips.length; k++) {
+            chips[k].addEventListener("click", function () {
+                for (var j = 0; j < chips.length; j++) { chips[j].classList.remove("active"); }
+                this.classList.add("active");
+                chosenStatus = this.getAttribute("data-status");
+                filterStock();
+            });
+        }
+        searchBox.addEventListener("input", filterStock);
     }
 })();
