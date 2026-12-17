@@ -35,6 +35,7 @@ Route::post('/login/face', [FaceController::class, 'checkLoginFace'])->name('log
 Route::middleware('login')->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/data', [DashboardController::class, 'data'])->name('dashboard.data');
 
     // inventory (the staff can look, and record stock-in and adjustment requests)
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory');

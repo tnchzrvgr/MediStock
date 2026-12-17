@@ -1,10 +1,12 @@
-// Dashboard charts (Chart.js). The numbers come from DashboardController (DASH).
+// Dashboard: charts (Chart.js) and the period buttons (Today, 7, 30, 90 days).
+// The buttons load new numbers in the background, so the page does not reload.
+// DASH (chart numbers) and DASH_URL (where to ask for new numbers) come from dashboard.blade.php.
 (function () {
     if (typeof DASH === "undefined") {
         return;
     }
 
-    // find this file's folder, so the local Chart.js copy can be found
+    // ---------- load Chart.js (online copy first, then the local copy) ----------
     var me = document.currentScript ? document.currentScript.src : "";
     var localChart = me ? me.replace("dashboard.js", "chart.umd.js") : "/js/chart.umd.js";
     var onlineChart = "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js";
@@ -24,60 +26,90 @@
         }
     }
 
-    // Chart.js already on the page? use it. If not: online copy, then the local copy.
+    var chartsReady = false;
+    var charts = {};
+
+    function start() {
+        chartsReady = true;
+        createCharts();
+        updateChartData();
+    }
+
     if (typeof Chart !== "undefined") {
-        draw();
+        start();
     } else {
-        loadScript(onlineChart, draw, function () {
-            loadScript(localChart, draw, failMessage);
+        loadScript(onlineChart, start, function () {
+            loadScript(localChart, start, failMessage);
         });
     }
 
-    function draw() {
-
+    // ---------- small helpers ----------
     var TEAL = "#0d9488";
     var TEAL_LIGHT = "#99e0d8";
     var GRAY = "#94a3b8";
     var GRID = "#e2e8f0";
 
-    Chart.defaults.font.family = "Inter, sans-serif";
-    Chart.defaults.font.size = 11;
-    Chart.defaults.color = "#475569";
+    var healthColors = {
+        "In Stock": "#059669",
+        "Low Stock": "#d97706",
+        "Out of Stock": "#dc2626",
+        "Expired": "#7f1d1d",
+        "Expiring Soon": "#eab308",
+        "Overstock": "#2563eb"
+    };
+    var payColors = { "Cash": "#059669", "GCash": "#2563eb", "Card": "#94a3b8", "HMO": "#d97706" };
 
     function peso(n) {
-        return "₱" + Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
+        return "\u20B1" + Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
     }
-    // short axis numbers: 1.2k, 3.4M
     function short(n) {
-        if (n >= 1000000) { return "₱" + (n / 1000000).toFixed(1) + "M"; }
-        if (n >= 1000) { return "₱" + (n / 1000).toFixed(0) + "k"; }
-        return "₱" + n;
-    }
-    function show(id, hasData) {
-        var box = document.getElementById(id).parentNode;
-        if (!hasData) {
-            box.innerHTML = '<p style="margin:90px 0;text-align:center;color:#94a3b8">No data for this period</p>';
-        }
-        return hasData;
+        if (n >= 1000000) { return "\u20B1" + (n / 1000000).toFixed(1) + "M"; }
+        if (n >= 1000) { return "\u20B1" + (n / 1000).toFixed(0) + "k"; }
+        return "\u20B1" + n;
     }
     function sum(list) {
         var t = 0;
-        for (var i = 0; i < list.length; i++) { t += list[i]; }
+        for (var i = 0; i < list.length; i++) { t += (list[i] || 0); }
         return t;
+    }
+    function colorsFor(labels, map) {
+        var out = [];
+        for (var i = 0; i < labels.length; i++) { out.push(map[labels[i]] || GRAY); }
+        return out;
+    }
+
+    // shows "No data" on top of a chart when it has nothing to draw (the chart itself is kept)
+    function showEmpty(id, isEmpty) {
+        var canvas = document.getElementById(id);
+        var box = canvas.parentNode;
+        var note = box.querySelector(".chart-empty");
+        if (!note) {
+            note = document.createElement("p");
+            note.className = "chart-empty";
+            note.textContent = "No data for this period";
+            box.appendChild(note);
+        }
+        note.style.display = isEmpty ? "block" : "none";
+        canvas.style.visibility = isEmpty ? "hidden" : "visible";
     }
 
     var baseOptions = { responsive: true, maintainAspectRatio: false };
+    var legendBottom = { position: "bottom", labels: { boxWidth: 12, usePointStyle: true } };
 
-    // 1. sales trend: this period (solid) and the period before (dashed)
-    if (show("trendChart", sum(DASH.trendNow) + sum(DASH.trendBefore) > 0)) {
-        new Chart(document.getElementById("trendChart"), {
+    // ---------- the charts (made once, then only their numbers change) ----------
+    function createCharts() {
+        Chart.defaults.font.family = "Inter, sans-serif";
+        Chart.defaults.font.size = 11;
+        Chart.defaults.color = "#475569";
+
+        charts.trend = new Chart(document.getElementById("trendChart"), {
             type: "line",
             data: {
-                labels: DASH.trendLabels,
+                labels: [],
                 datasets: [
                     {
                         label: "This period",
-                        data: DASH.trendNow,
+                        data: [],
                         borderColor: TEAL,
                         backgroundColor: "rgba(13,148,136,0.10)",
                         fill: true,
@@ -87,8 +119,8 @@
                         tension: 0.25
                     },
                     {
-                        label: "Days before",
-                        data: DASH.trendBefore,
+                        label: "Before",
+                        data: [],
                         borderColor: GRAY,
                         borderDash: [5, 4],
                         borderWidth: 1.5,
@@ -101,7 +133,7 @@
             options: Object.assign({}, baseOptions, {
                 interaction: { mode: "index", intersect: false },
                 plugins: {
-                    legend: { position: "bottom", labels: { boxWidth: 12, usePointStyle: true } },
+                    legend: legendBottom,
                     tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": " + peso(c.parsed.y); } } }
                 },
                 scales: {
@@ -110,23 +142,10 @@
                 }
             })
         });
-    }
 
-    // 2. stock health donut
-    var healthColors = {
-        "In Stock": "#059669",
-        "Low Stock": "#d97706",
-        "Out of Stock": "#dc2626",
-        "Expired": "#7f1d1d",
-        "Expiring Soon": "#eab308",
-        "Overstock": "#2563eb"
-    };
-    if (show("healthChart", sum(DASH.healthValues) > 0)) {
-        var hc = [];
-        for (var i = 0; i < DASH.healthLabels.length; i++) { hc.push(healthColors[DASH.healthLabels[i]] || GRAY); }
-        new Chart(document.getElementById("healthChart"), {
+        charts.health = new Chart(document.getElementById("healthChart"), {
             type: "doughnut",
-            data: { labels: DASH.healthLabels, datasets: [{ data: DASH.healthValues, backgroundColor: hc, borderWidth: 2, borderColor: "#fff" }] },
+            data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderWidth: 2, borderColor: "#fff" }] },
             options: Object.assign({}, baseOptions, {
                 cutout: "62%",
                 plugins: {
@@ -135,13 +154,10 @@
                 }
             })
         });
-    }
 
-    // 3. top sellers (horizontal bars)
-    if (show("topChart", DASH.topNames.length > 0)) {
-        new Chart(document.getElementById("topChart"), {
+        charts.top = new Chart(document.getElementById("topChart"), {
             type: "bar",
-            data: { labels: DASH.topNames, datasets: [{ data: DASH.topRevenue, backgroundColor: TEAL, borderRadius: 4, maxBarThickness: 18 }] },
+            data: { labels: [], datasets: [{ data: [], backgroundColor: TEAL, borderRadius: 4, maxBarThickness: 18 }] },
             options: Object.assign({}, baseOptions, {
                 indexAxis: "y",
                 plugins: {
@@ -158,22 +174,19 @@
                 }
             })
         });
-    }
 
-    // 4. revenue and profit by category
-    if (show("categoryChart", DASH.categoryNames.length > 0)) {
-        new Chart(document.getElementById("categoryChart"), {
+        charts.category = new Chart(document.getElementById("categoryChart"), {
             type: "bar",
             data: {
-                labels: DASH.categoryNames,
+                labels: [],
                 datasets: [
-                    { label: "Sales", data: DASH.categoryRevenue, backgroundColor: TEAL_LIGHT, borderRadius: 4, maxBarThickness: 22 },
-                    { label: "Profit", data: DASH.categoryProfit, backgroundColor: TEAL, borderRadius: 4, maxBarThickness: 22 }
+                    { label: "Sales", data: [], backgroundColor: TEAL_LIGHT, borderRadius: 4, maxBarThickness: 22 },
+                    { label: "Profit", data: [], backgroundColor: TEAL, borderRadius: 4, maxBarThickness: 22 }
                 ]
             },
             options: Object.assign({}, baseOptions, {
                 plugins: {
-                    legend: { position: "bottom", labels: { boxWidth: 12, usePointStyle: true } },
+                    legend: legendBottom,
                     tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": " + peso(c.parsed.y); } } }
                 },
                 scales: {
@@ -182,16 +195,10 @@
                 }
             })
         });
-    }
 
-    // 5. payment methods donut
-    var payColors = { "Cash": "#059669", "GCash": "#2563eb", "Card": "#94a3b8", "HMO": "#d97706" };
-    if (show("payChart", DASH.payNames.length > 0)) {
-        var pc = [];
-        for (var j = 0; j < DASH.payNames.length; j++) { pc.push(payColors[DASH.payNames[j]] || GRAY); }
-        new Chart(document.getElementById("payChart"), {
+        charts.pay = new Chart(document.getElementById("payChart"), {
             type: "doughnut",
-            data: { labels: DASH.payNames, datasets: [{ data: DASH.payTotals, backgroundColor: pc, borderWidth: 2, borderColor: "#fff" }] },
+            data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderWidth: 2, borderColor: "#fff" }] },
             options: Object.assign({}, baseOptions, {
                 cutout: "62%",
                 plugins: {
@@ -205,5 +212,167 @@
             })
         });
     }
+
+    // put the numbers of DASH into the charts
+    function updateChartData() {
+        if (!chartsReady) {
+            return;
+        }
+
+        charts.trend.data.labels = DASH.trendLabels;
+        charts.trend.data.datasets[0].data = DASH.trendNow;
+        charts.trend.data.datasets[0].label = DASH.trendNowLabel;
+        charts.trend.data.datasets[1].data = DASH.trendBefore;
+        charts.trend.data.datasets[1].label = DASH.trendBeforeLabel;
+        charts.trend.update();
+        showEmpty("trendChart", sum(DASH.trendNow) + sum(DASH.trendBefore) <= 0);
+
+        charts.health.data.labels = DASH.healthLabels;
+        charts.health.data.datasets[0].data = DASH.healthValues;
+        charts.health.data.datasets[0].backgroundColor = colorsFor(DASH.healthLabels, healthColors);
+        charts.health.update();
+        showEmpty("healthChart", sum(DASH.healthValues) <= 0);
+
+        charts.top.data.labels = DASH.topNames;
+        charts.top.data.datasets[0].data = DASH.topRevenue;
+        charts.top.update();
+        showEmpty("topChart", DASH.topNames.length == 0);
+
+        charts.category.data.labels = DASH.categoryNames;
+        charts.category.data.datasets[0].data = DASH.categoryRevenue;
+        charts.category.data.datasets[1].data = DASH.categoryProfit;
+        charts.category.update();
+        showEmpty("categoryChart", DASH.categoryNames.length == 0);
+
+        charts.pay.data.labels = DASH.payNames;
+        charts.pay.data.datasets[0].data = DASH.payTotals;
+        charts.pay.data.datasets[0].backgroundColor = colorsFor(DASH.payNames, payColors);
+        charts.pay.update();
+        showEmpty("payChart", DASH.payNames.length == 0);
+    }
+
+    // ---------- the period buttons ----------
+    var dash = document.getElementById("dash");
+    var statusBox = document.getElementById("dashStatus");
+    var buttons = document.querySelectorAll(".dash .filter-btn[data-days]");
+    var lastRequest = 0;
+
+    function setStatus(message, isError) {
+        statusBox.textContent = message;
+        statusBox.className = "dash-status" + (isError ? " dash-status-error" : "");
+    }
+
+    // new texts: every element with data-text="name" or data-pill="name"
+    function applyTexts(payload) {
+        var items = document.querySelectorAll("[data-text]");
+        for (var i = 0; i < items.length; i++) {
+            var key = items[i].getAttribute("data-text");
+            if (payload.text[key] !== undefined) {
+                items[i].textContent = payload.text[key];
+            }
+        }
+
+        var pills = document.querySelectorAll("[data-pill]");
+        for (var j = 0; j < pills.length; j++) {
+            var name = pills[j].getAttribute("data-pill");
+            if (payload.pills[name]) {
+                pills[j].className = "pill " + payload.pills[name][0];
+                pills[j].textContent = payload.pills[name][1];
+            }
+        }
+    }
+
+    // the "Most Profitable Medicines" table
+    function applyProfitTable(rows) {
+        var body = document.getElementById("profitBody");
+        body.innerHTML = "";
+
+        if (rows.length == 0) {
+            var empty = document.createElement("tr");
+            var cell = document.createElement("td");
+            cell.colSpan = 3;
+            cell.className = "empty-row";
+            cell.textContent = "No sales in this period";
+            empty.appendChild(cell);
+            body.appendChild(empty);
+            return;
+        }
+
+        var classes = ["cell-strong", "cell-bold", ""];
+        for (var i = 0; i < rows.length; i++) {
+            var tr = document.createElement("tr");
+            for (var c = 0; c < 3; c++) {
+                var td = document.createElement("td");
+                if (classes[c] != "") {
+                    td.className = classes[c];
+                }
+                td.textContent = rows[i][c];
+                tr.appendChild(td);
+            }
+            body.appendChild(tr);
+        }
+    }
+
+    function markActive(days) {
+        for (var i = 0; i < buttons.length; i++) {
+            if (buttons[i].getAttribute("data-days") == days) {
+                buttons[i].classList.add("active");
+            } else {
+                buttons[i].classList.remove("active");
+            }
+        }
+    }
+
+    function loadDays(days) {
+        lastRequest = lastRequest + 1;
+        var thisRequest = lastRequest;
+
+        markActive(days);
+        dash.classList.add("is-loading");
+        setStatus("Updating...", false);
+
+        fetch(DASH_URL + "?days=" + days, {
+            headers: { "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" },
+            credentials: "same-origin"
+        })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error("bad answer");
+                }
+                return response.json();
+            })
+            .then(function (payload) {
+                if (thisRequest != lastRequest) {
+                    return; // a newer click already replaced this one
+                }
+                DASH = payload.chart;
+                applyTexts(payload);
+                applyProfitTable(payload.profit_table);
+                updateChartData();
+
+                // keep the choice if the page is refreshed (still no reload now)
+                if (window.history && history.replaceState) {
+                    history.replaceState(null, "", location.pathname + "?days=" + days);
+                }
+                dash.classList.remove("is-loading");
+                setStatus("", false);
+            })
+            .catch(function () {
+                if (thisRequest != lastRequest) {
+                    return;
+                }
+                dash.classList.remove("is-loading");
+                setStatus("Could not update. Refresh the page (you may need to log in again).", true);
+            });
+    }
+
+    for (var i = 0; i < buttons.length; i++) {
+        buttons[i].addEventListener("click", function (event) {
+            event.preventDefault();
+            if (this.classList.contains("active") && !dash.classList.contains("is-loading")) {
+                return;
+            }
+            loadDays(parseInt(this.getAttribute("data-days"), 10));
+        });
     }
 })();
