@@ -20,7 +20,21 @@
         @endif
 
         <div class="user-box">
-            <span class="avatar"></span>
+            @php
+                // initials: first letter of the first name + first letter of the last name (titles like "Dr." are skipped)
+                $words = preg_split('/\s+/', trim((string) session('full_name')), -1, PREG_SPLIT_NO_EMPTY);
+                $words = array_values(array_filter($words, function ($w) {
+                    return !in_array(strtolower(rtrim($w, '.')), array('dr', 'dra', 'mr', 'mrs', 'ms', 'engr', 'atty'));
+                }));
+                $initials = '';
+                if (count($words) > 0) {
+                    $initials = mb_strtoupper(mb_substr($words[0], 0, 1));
+                    if (count($words) > 1) {
+                        $initials .= mb_strtoupper(mb_substr($words[count($words) - 1], 0, 1));
+                    }
+                }
+            @endphp
+            <span class="avatar">{{ $initials }}</span>
             <div class="user-info">
                 <span class="user-name">{{ session('full_name') }}</span>
                 <span class="user-role">{{ session('role') }}</span>
