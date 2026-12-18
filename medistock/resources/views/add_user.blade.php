@@ -50,7 +50,7 @@
                 <div class="field-row">
                     <div class="field">
                         <label>Password {!! ($user_id == 0) ? '<span class="required">*</span>' : '' !!}</label>
-                        <input type="password" name="password" minlength="15" maxlength="{{ config('limits.password_bytes') }}" class="input{{ error_class($field_errors, 'password') }}">
+                        <input type="password" name="password" minlength="3" maxlength="15" class="input{{ error_class($field_errors, 'password') }}">
                         {!! show_error($field_errors, 'password') !!}
                         @if ($user_id > 0)
                             <span class="field-hint">Leave empty to keep the current password.</span>
@@ -59,7 +59,7 @@
 
                     <div class="field">
                         <label>Confirm password</label>
-                        <input type="password" name="password2" minlength="15" maxlength="{{ config('limits.password_bytes') }}" class="input{{ error_class($field_errors, 'password2') }}">
+                        <input type="password" name="password2" minlength="3" maxlength="15" class="input{{ error_class($field_errors, 'password2') }}">
                         {!! show_error($field_errors, 'password2') !!}
                     </div>
                 </div>
