@@ -2,21 +2,27 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
-// makes and restores database backups (a .sql file saved in storage/app/backups)
+// makes and restores database backups (an ENCRYPTED .sql file saved in storage/app/private/backups)
 // only the tables (data) are saved. The views and stored procedures come from the .sql scripts.
 class Backup
 {
     // line that separates two statements inside the backup file
     const SEPARATOR = "\n-- ----\n";
 
-    // folder where the files are saved
+    // folder where the files are saved (private: never inside public/)
     public static function folder()
     {
-        $folder = storage_path('app/backups');
+        $folder = storage_path('app/private/backups');
         if (!is_dir($folder)) {
-            mkdir($folder, 0777, true);
+            mkdir($folder, 0750, true);
+        }
+        // second lock: if the web server ever serves this folder, Apache still says 403
+        $lock = $folder . "/.htaccess";
+        if (!file_exists($lock)) {
+            file_put_contents($lock, "Require all denied\nDeny from all\n");
         }
         return $folder;
     }
@@ -25,12 +31,16 @@ class Backup
     // gives back array(true/false, message)
     public static function create($type, $user_id)
     {
-        $file_name = "medistock_" . date("Y-m-d_His") . ".sql";
+        // random part so the file name cannot be guessed from the date
+        $file_name = "medistock_" . date("Y-m-d_His") . "_" . bin2hex(random_bytes(8)) . ".sql";
 
         try {
             $text = self::dumpDatabase();
-            file_put_contents(self::folder() . "/" . $file_name, $text);
-            $size = strlen($text);
+            // the file on disk is encrypted with the APP_KEY, so a leaked file is unreadable
+            $encrypted = Crypt::encryptString($text);
+            file_put_contents(self::folder() . "/" . $file_name, $encrypted);
+            @chmod(self::folder() . "/" . $file_name, 0640);
+            $size = strlen($encrypted);
             Proc::call('sp_add_backup', array($type, $size, "Successful", $file_name, $user_id));
         } catch (\Exception $e) {
             Proc::call('sp_add_backup', array($type, 0, "Failed", "", $user_id));
@@ -103,6 +113,15 @@ class Backup
     // gives back array(true/false, message)
     public static function restore($text)
     {
+        // encrypted backups (new) are decrypted first; plain .sql backups (old) still work
+        if (substr($text, 0, 19) != "-- MediStock backup") {
+            try {
+                $text = Crypt::decryptString(trim($text));
+            } catch (\Exception $e) {
+                return array(false, "This is not a MediStock backup file (or it was made with another APP_KEY).");
+            }
+        }
+
         if (substr($text, 0, 19) != "-- MediStock backup") {
             return array(false, "This is not a MediStock backup file.");
         }

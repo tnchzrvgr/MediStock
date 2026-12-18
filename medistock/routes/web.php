@@ -97,7 +97,7 @@ Route::middleware('login')->group(function () {
         Route::post('/backup/save', [BackupController::class, 'save'])->name('backup.save');
         Route::post('/backup/restore-file', [BackupController::class, 'restoreFile'])->name('backup.restore.file');
         Route::post('/backup/restore', [BackupController::class, 'restoreHistory'])->name('backup.restore');
-        Route::get('/backup/download/{id}', [BackupController::class, 'download'])->name('backup.download');
+        Route::post('/backup/download/{id}', [BackupController::class, 'download'])->middleware('throttle:10,1')->name('backup.download');
     });
 });
 Route::middleware(['login', 'admin'])->prefix('users/new')->group(function () {
