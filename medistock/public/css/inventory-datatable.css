@@ -1,0 +1,47 @@
+/* Inventory table with DataTables: makes it match the MediStock look */
+#inventoryTable.data-table { table-layout: auto; font-size: 13px; }
+#inventoryTable.data-table thead th {
+    padding: 12px 10px;
+    border-bottom: 2px solid var(--slate-200);
+    font-size: 12px;
+    letter-spacing: .03em;
+    color: var(--slate-400);
+}
+#inventoryTable.data-table tbody td { padding: 12px 10px; border-top: 1px solid var(--slate-200); }
+#inventoryTable.data-table tbody tr:hover td { background-color: var(--slate-50, #f8fafc); }
+
+/* DataTables controls (search, page size, page buttons) */
+.table-card .dt-container { font-family: inherit; font-size: 13px; color: var(--slate-600); }
+.table-card .dt-container .dt-search input,
+.table-card .dt-container .dt-length select {
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--slate-200);
+    border-radius: 8px;
+    background-color: var(--white);
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--slate-800);
+}
+.table-card .dt-container .dt-search input { width: 260px; }
+.table-card .dt-container .dt-search input:focus,
+.table-card .dt-container .dt-length select:focus { outline: none; border-color: var(--primary-600); }
+.table-card .dt-container .dt-layout-row { margin: 10px 0; }
+.table-card .dt-container .dt-paging .dt-paging-button {
+    border-radius: 8px;
+    border: 1px solid transparent;
+    color: var(--slate-600) !important;
+}
+.table-card .dt-container .dt-paging .dt-paging-button.current,
+.table-card .dt-container .dt-paging .dt-paging-button.current:hover {
+    background: var(--primary-600) !important;
+    border-color: var(--primary-600) !important;
+    color: var(--white) !important;
+}
+.table-card .dt-container .dt-paging .dt-paging-button:hover {
+    background: var(--slate-100, #f1f5f9) !important;
+    border-color: var(--slate-200) !important;
+}
+@media (max-width: 700px) {
+    .table-card .dt-container .dt-search input { width: 100%; }
+}
