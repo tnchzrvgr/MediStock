@@ -104,22 +104,17 @@ body {
     background-color: rgba(255, 255, 255, 0.06);
 }
 
-.nav-dot {
+.nav-icon {
     display: block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: var(--slate-400);
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
 }
 
 .nav-item.active {
     background-color: var(--primary-600);
     color: var(--white);
     font-weight: 600;
-}
-
-.nav-item.active .nav-dot {
-    background-color: var(--white);
 }
 
 /* ---------- main area ---------- */
