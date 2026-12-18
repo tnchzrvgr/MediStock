@@ -55,7 +55,7 @@
 
                     <div class="field">
                         <label for="password">Password</label>
-                        <input type="password" name="password" id="password" placeholder="••••••••••">
+                        <input type="password" name="password" id="password" placeholder="••••••••••" maxlength="15">
                     </div>
 
                     <div class="options">
