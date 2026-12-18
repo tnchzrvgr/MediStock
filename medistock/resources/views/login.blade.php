@@ -55,7 +55,7 @@
 
                     <div class="field">
                         <label for="password">Password</label>
-                        <input type="password" name="password" id="password" placeholder="••••••••••">
+                        <input type="password" name="password" minlength="3" maxlength="15" class="input{{ error_class($field_errors, 'password') }}" id="password" placeholder="••••••••••">
                     </div>
 
                     <div class="options">
